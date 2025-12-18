@@ -30,6 +30,7 @@ enum ALDIcons {
 
     static let photo = "photo"
     static let photoFill = "photo.fill"
+    static let photoOutline = "photo"
     static let camera = "camera"
     static let photoLibrary = "photo.on.rectangle"
     static let photoAdd = "photo.badge.plus"

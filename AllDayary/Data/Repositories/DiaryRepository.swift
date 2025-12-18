@@ -81,15 +81,19 @@ final class DiaryRepository: DiaryRepositoryProtocol {
         // 2. DiaryEntity 생성
         let diaryEntity = DiaryEntity.fromDomain(diary, photoEntities: photoEntities)
 
-        // 3. SwiftData에 저장
-        try await MainActor.run {
-            // 기존 일기가 있는 경우 이전 사진 파일 삭제
-            if let existingDiary = try swiftDataManager.fetchDiary(id: diary.id) {
-                for photoEntity in existingDiary.photos {
-                    try? await fileStorageManager.deletePhoto(photoEntity.fileName)
-                }
-            }
+        // 3. 기존 일기가 있는 경우 이전 사진 파일 삭제
+        let existingDiary = try await MainActor.run {
+            try swiftDataManager.fetchDiary(id: diary.id)
+        }
 
+        if let existingDiary = existingDiary {
+            for photoEntity in existingDiary.photos {
+                try? await fileStorageManager.deletePhoto(photoEntity.fileName)
+            }
+        }
+
+        // 4. SwiftData에 저장
+        try await MainActor.run {
             try swiftDataManager.saveDiary(diaryEntity)
         }
     }
