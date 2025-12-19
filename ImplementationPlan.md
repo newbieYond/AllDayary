@@ -9,10 +9,14 @@
 - **UI 프레임워크**: SwiftUI
 - **빌드 도구**: Tuist
 - **아키텍처**: Clean Architecture
-- **상태 관리**: TCA (The Composable Architecture)
+- **상태 관리**: SwiftUI Observation (`@Observable`)
 - **데이터 저장**: SwiftData (로컬 영속성)
 - **사진 저장**: 로컬 파일 시스템
 - **인증**: Mock 인증 (단순 버튼 클릭)
+
+### 상태 관리 전환 사항
+
+기존 상태 관리 라이브러리 의존성은 제거했습니다. 화면 기능은 `@MainActor @Observable` 상태 객체와 SwiftUI `@Bindable`로 구현하며, 저장소는 각 Feature의 생성자로 주입합니다.
 
 ---
 
@@ -38,6 +42,20 @@ Phase 1은 서버 연동 없이 로컬에서 작동하는 기본적인 일기 �
 - ❌ 날씨 정보 (WeatherKit)
 - ❌ Firebase 연동
 
+### 원본 요구사항과의 범위 매핑
+
+제품 원본 요구사항은 [AllDayary Notion 페이지](https://app.notion.com/p/AllDayary-2bab2faadb998070b1cbc2f2522d1a1d) 및 로컬 `AllDayary.md`를 기준으로 한다. 이 문서는 그중 **Phase 1 로컬 MVP**의 구현 계획이며, 아래 항목은 의도적으로 후속 단계로 이관한다.
+
+| 원본 요구사항 | Phase 1 | 후속 단계 |
+| --- | --- | --- |
+| 일기 리스트, 작성·수정·보기, 사진별 캡션 | 포함 | - |
+| 월간 캘린더 및 일기·일정 통합 표시 | 제외 | Phase 2 |
+| iOS 캘린더 이벤트 확인·수정 | 제외 | Phase 2 (EventKit) |
+| 일기 헤더의 위치·날씨·당일 일정 | 제외 | Phase 2 (CoreLocation, WeatherKit, EventKit) |
+| Google Firebase Auth, Firebase Functions, Firebase Storage | Mock 인증·로컬 저장으로 대체 | Phase 2+ |
+
+공통 코드와 리소스의 식별자에는 `ALD` 접두어를 사용한다.
+
 ---
 
 ## 아키텍처 설계
@@ -47,8 +65,8 @@ Phase 1은 서버 연동 없이 로컬에서 작동하는 기본적인 일기 �
 ```
 ┌─────────────────────────────────────────┐
 │         Presentation Layer              │
-│    (SwiftUI Views + TCA Features)       │
-│  - Views, Reducers, View Models         │
+│ (SwiftUI Views + Observable Features)  │
+│  - Views, State Objects, View Models    │
 └──────────────┬──────────────────────────┘
                │ Dependencies (Protocols)
 ┌──────────────┴──────────────────────────┐
@@ -66,8 +84,8 @@ Phase 1은 서버 연동 없이 로컬에서 작동하는 기본적인 일기 �
 
 ### 핵심 설계 원칙
 
-1. **단방향 데이터 플로우 (TCA)**
-   - User Action → TCA Action → Reducer → State Update → View Re-render
+1. **단방향 데이터 플로우 (SwiftUI Observation)**
+   - User Action → Feature Method → State Update → View Re-render
 
 2. **의존성 역전 (Dependency Inversion)**
    - Domain은 Data에 의존하지 않음
@@ -124,7 +142,7 @@ AllDayary/
 │   │       ├── DiaryEntity.swift       # @Model (SwiftData)
 │   │       └── PhotoEntity.swift       # @Model (SwiftData)
 │   │
-│   ├── Presentation/                    # UI 레이어 (TCA)
+│   ├── Presentation/                    # UI 레이어 (SwiftUI Observation)
 │   │   ├── Common/
 │   │   │   ├── Views/
 │   │   │   │   ├── ALDButton.swift
@@ -137,7 +155,7 @@ AllDayary/
 │   │   │       ├── Date+Extensions.swift
 │   │   │       └── Color+Extensions.swift
 │   │   │
-│   │   ├── Features/                    # TCA Features
+│   │   ├── Features/                    # 화면별 상태 객체와 뷰
 │   │   │   ├── Root/
 │   │   │   │   ├── RootFeature.swift   # 앱 레벨 네비게이션
 │   │   │   │   └── RootView.swift
@@ -257,86 +275,22 @@ struct Photo: Identifiable, Equatable {
 }
 ```
 
-### 2. TCA Feature 구조
+### 2. SwiftUI Observation Feature 구조
 
-#### RootFeature (네비게이션 코디네이터)
+각 기능은 `@MainActor @Observable` 클래스로 상태와 사용자 동작을 함께 관리합니다. `RootFeature`는 인증 상태와 하위 Feature를 소유하고, `DiaryListFeature`는 목록·시트 전환을, `DiaryEditorFeature`는 입력과 저장을 담당합니다. 리포지토리는 Feature 생성자를 통해 주입합니다.
+
 ```swift
-struct RootFeature: Reducer {
-    struct State {
-        var isAuthenticated: Bool = false
-        var path = StackState<Path.State>()
-        var diaryList: DiaryListFeature.State?
-    }
+@MainActor
+@Observable
+final class DiaryListFeature {
+    var diaries: [Diary] = []
+    var isLoading = false
+    var error: String?
 
-    enum Action {
-        case path(StackAction<Path.State, Path.Action>)
-        case login(LoginFeature.Action)
-        case diaryList(DiaryListFeature.Action)
-    }
+    private let diaryRepository: any DiaryRepositoryProtocol
 
-    @Reducer
-    struct Path {
-        enum State {
-            case diaryDetail(DiaryDetailFeature.State)
-            case diaryEditor(DiaryEditorFeature.State)
-        }
-        enum Action {
-            case diaryDetail(DiaryDetailFeature.Action)
-            case diaryEditor(DiaryEditorFeature.Action)
-        }
-    }
-}
-```
-
-#### DiaryListFeature (리스트 화면)
-```swift
-struct DiaryListFeature: Reducer {
-    struct State: Equatable {
-        var diaries: IdentifiedArrayOf<Diary> = []
-        var isLoading: Bool = false
-        var error: String?
-    }
-
-    enum Action: Equatable {
-        case onAppear
-        case loadDiaries
-        case diariesLoaded(TaskResult<[Diary]>)
-        case createDiaryTapped
-        case diaryTapped(Diary)
-        case deleteDiary(UUID)
-        case diaryDeleted(TaskResult<UUID>)
-    }
-
-    @Dependency(\.diaryRepository) var diaryRepository
-
-    var body: some ReducerOf<Self> { /* ... */ }
-}
-```
-
-#### DiaryEditorFeature (작성/수정 화면)
-```swift
-struct DiaryEditorFeature: Reducer {
-    struct State: Equatable {
-        var diary: Diary?
-        var date: Date = Date()
-        var content: String = ""
-        var photos: IdentifiedArrayOf<Photo> = []
-        var isEditing: Bool
-        var isSaving: Bool = false
-
-        var isValid: Bool {
-            !content.isEmpty
-        }
-    }
-
-    enum Action: Equatable {
-        case dateChanged(Date)
-        case contentChanged(String)
-        case photosSelected([PhotosPickerItem])
-        case updatePhotoCaption(UUID, String)
-        case deletePhoto(UUID)
-        case saveTapped
-        case diarySaved(TaskResult<Diary>)
+    init(diaryRepository: any DiaryRepositoryProtocol) {
+        self.diaryRepository = diaryRepository
     }
 }
 ```
@@ -424,32 +378,14 @@ final class FileStorageManager {
 
 #### LoginFeature
 ```swift
-struct LoginFeature: Reducer {
-    struct State: Equatable {
-        var isLoading: Bool = false
-    }
+@MainActor
+@Observable
+final class LoginFeature {
+    var isLoading = false
+    var error: String?
 
-    enum Action: Equatable {
-        case loginButtonTapped
-        case loginCompleted
-    }
-
-    var body: some ReducerOf<Self> {
-        Reduce { state, action in
-            switch action {
-            case .loginButtonTapped:
-                state.isLoading = true
-                // Mock delay
-                return .run { send in
-                    try await Task.sleep(for: .seconds(0.5))
-                    await send(.loginCompleted)
-                }
-
-            case .loginCompleted:
-                state.isLoading = false
-                return .none
-            }
-        }
+    func login() async {
+        // AuthRepository를 호출한 뒤 상태를 갱신
     }
 }
 ```
@@ -463,7 +399,7 @@ struct LoginFeature: Reducer {
 2. `Project.swift` 작성 (Tuist manifest)
 3. `Workspace.swift` 작성
 4. `tuist generate` 실행하여 Xcode 프로젝트 생성
-5. TCA 의존성 추가 (SPM)
+5. Swift 6.3.3 설정과 SwiftUI Observation 기반 상태 관리 확인
 
 ### Step 2: Domain Layer 구현
 1. Domain entities 작성 (`Diary.swift`, `Photo.swift`, `User.swift`)
@@ -484,29 +420,29 @@ struct LoginFeature: Reducer {
 4. 공통 컴포넌트 작성 (`ALDButton`, `ALDTextField`, `PhotoCaptionCard`)
 5. Extension 작성 (`View+Extensions`, `Date+Extensions`)
 
-### Step 5: TCA Features - Authentication
+### Step 5: Authentication Feature
 1. `LoginFeature.swift` 작성 (Mock 인증 로직)
 2. `LoginView.swift` 작성 (간단한 로그인 UI)
 3. `AuthRepository.swift` 작성 (Mock 구현)
 
-### Step 6: TCA Features - Root & Navigation
+### Step 6: Root & Navigation Feature
 1. `RootFeature.swift` 작성 (네비게이션 코디네이터)
 2. `RootView.swift` 작성 (NavigationStack)
 3. 인증 상태 관리 구현
 
-### Step 7: TCA Features - Diary List
+### Step 7: Diary List Feature
 1. `DiaryListFeature.swift` 작성
 2. `DiaryListView.swift` 작성
 3. `DiaryRowView.swift` 작성
 4. DiaryRepository 연동
 
-### Step 8: TCA Features - Diary Detail
+### Step 8: Diary Detail Feature
 1. `DiaryDetailFeature.swift` 작성
 2. `DiaryDetailView.swift` 작성
 3. 컴포넌트 작성 (`DiaryHeaderView`, `DiaryContentView`, `PhotoGalleryView`)
 4. Edit 버튼 → Editor 화면 네비게이션 구현
 
-### Step 9: TCA Features - Diary Editor
+### Step 9: Diary Editor Feature
 1. `DiaryEditorFeature.swift` 작성 (생성/수정 로직)
 2. `DiaryEditorView.swift` 작성
 3. PhotosPicker 통합
@@ -514,7 +450,7 @@ struct LoginFeature: Reducer {
 5. Save 기능 구현
 
 ### Step 10: 통합 & 테스트
-1. RootFeature에 모든 TCA features 연결
+1. RootFeature에 모든 화면 Feature 연결
 2. 전체 사용자 플로우 테스트
    - 로그인 → 리스트 → 작성 → 저장
    - 로그인 → 리스트 → 보기 → 수정 → 저장
@@ -541,9 +477,9 @@ struct LoginFeature: Reducer {
 ```
 User Action (DiaryEditorView)
     ↓
-TCA Action (.saveTapped) → DiaryEditorFeature
+DiaryEditorFeature.save()
     ↓
-Reducer Logic (validate, prepare data)
+입력 검증 및 저장 데이터 준비
     ↓
 Effect (async operation)
     ↓
@@ -556,7 +492,7 @@ Repository (DiaryRepository.saveDiary)
     ↓
 Success/Failure Result
     ↓
-TCA Action (.diarySaved or .error)
+`@Observable` 상태 갱신 (성공 또는 오류)
     ↓
 State Update
     ↓
@@ -587,12 +523,11 @@ View Re-render
 - **유연성**: 구현을 쉽게 교체 가능 (예: SwiftData → Core Data)
 - **유지보수성**: 명확한 경계와 책임
 
-### 2. TCA를 선택한 이유
-- **예측 가능한 상태 관리**: 단일 진실 공급원 (Single Source of Truth)
-- **테스트 가능**: 순수 함수, Reducer를 쉽게 테스트
-- **조합 가능**: Feature를 중첩하고 재사용 가능
-- **Side Effects**: 비동기 작업을 구조화된 방식으로 처리
-- **네비게이션**: NavigationStack에 대한 내장 지원
+### 2. SwiftUI Observation을 선택한 이유
+- **플랫폼 기본 기술**: 추가 상태 관리 라이브러리 없이 SwiftUI와 통합
+- **명확한 상태 소유권**: Feature별 `@Observable` 객체가 화면 상태를 관리
+- **단순한 의존성 주입**: 생성자를 통해 프로토콜 구현을 전달
+- **동시성 안전성**: `@MainActor`로 UI 상태 변경을 제한
 
 ### 3. SwiftData를 선택한 이유
 - **최신 API**: Swift-first, 타입 안전
@@ -614,11 +549,11 @@ View Re-render
 
 ## 잠재적 과제 및 해결 방안
 
-### 과제 1: TCA 학습 곡선
+### 과제 1: Observation 상태 관리 일관성
 **해결 방안**:
-- 간단한 feature부터 시작 (Login, List)
-- TCA 예제 및 문서 참고
-- TestStore를 사용하여 학습 및 디버깅
+- 간단한 Feature부터 시작 (Login, List)
+- Feature가 UI 상태와 화면 동작만 담당하도록 범위를 유지
+- XCTest로 비동기 상태 전이와 저장소 호출을 검증
 
 ### 과제 2: SwiftData 관계 처리
 **해결 방안**:
@@ -651,6 +586,7 @@ Phase 2에서는 다음 기능들이 추가될 예정입니다:
 3. **CoreLocation**: 실제 위치 정보 가져오기
 4. **WeatherKit**: 날씨 정보 가져오기
 5. **향상된 DiaryDetailView**: 위치 + 날씨 + 이벤트 헤더
+6. **Firebase 전환**: Google Firebase Auth, Firebase Functions, Firebase Storage 연동 및 로컬 데이터 마이그레이션
 
 ### 새로운 모델
 ```swift
@@ -702,7 +638,7 @@ struct Weather: Equatable {
 - ✅ 일기 CRUD 작업
 - ✅ 개별 캡션이 있는 로컬 사진 저장
 - ✅ SwiftData 영속성
-- ✅ TCA 상태 관리
+- ✅ SwiftUI Observation 상태 관리
 - ✅ Clean, 유지보수 가능한 코드베이스
 
 ### 아키텍처 특징
@@ -710,6 +646,6 @@ struct Weather: Equatable {
 - **Scalable**: Phase 2 기능을 쉽게 추가 가능
 - **Testable**: 각 레이어를 독립적으로 테스트 가능
 - **Maintainable**: 명확한 구조와 네이밍 규칙
-- **Modern**: SwiftUI, SwiftData, TCA, Tuist 사용
+- **Modern**: Swift 6.3.3, SwiftUI Observation, SwiftData, Tuist 사용
 
 이 플랜을 따라 구현하면 Phase 2 (캘린더 뷰, iOS 시스템 통합, 향상된 UI)를 위한 견고한 기반이 마련됩니다.

@@ -2,7 +2,7 @@ import Foundation
 
 /// Mock 인증 데이터 소스
 /// Phase 1에서 사용하는 간단한 로컬 인증
-final class MockAuthDataSource {
+final class MockAuthDataSource: @unchecked Sendable {
     private let userDefaultsKey = "com.alldayary.mock.user"
     private let userDefaults = UserDefaults.standard
 

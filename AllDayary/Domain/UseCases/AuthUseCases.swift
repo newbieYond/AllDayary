@@ -2,9 +2,9 @@ import Foundation
 
 /// 인증 관련 비즈니스 로직을 담당하는 Use Case
 struct AuthUseCases {
-    private let authRepository: AuthRepositoryProtocol
+    private let authRepository: any AuthRepositoryProtocol
 
-    init(authRepository: AuthRepositoryProtocol) {
+    init(authRepository: any AuthRepositoryProtocol) {
         self.authRepository = authRepository
     }
 

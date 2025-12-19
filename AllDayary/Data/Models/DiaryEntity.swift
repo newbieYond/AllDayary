@@ -33,8 +33,35 @@ final class DiaryEntity {
 // MARK: - Mapper Extensions
 
 extension DiaryEntity {
-    /// SwiftData Entity를 Domain Entity로 변환
-    func toDomain(photoStorage: PhotoStorageProtocol) async throws -> Diary {
+    /// SwiftData Entity를 Domain Entity로 변환 (동기 - Swift 6)
+    /// MainActor 내부에서만 호출 가능
+    @MainActor
+    func toDomainSync(photoStorage: any PhotoStorageProtocol) throws -> Diary {
+        let domainPhotos = try photos
+            .sorted { $0.order < $1.order }
+            .map { photoEntity in
+                let imageData = try photoStorage.loadPhotoSync(photoEntity.fileName)
+                return Photo(
+                    id: photoEntity.id,
+                    imageData: imageData,
+                    caption: photoEntity.caption,
+                    order: photoEntity.order
+                )
+            }
+
+        return Diary(
+            id: id,
+            date: date,
+            content: content,
+            photos: domainPhotos,
+            createdAt: createdAt,
+            updatedAt: updatedAt
+        )
+    }
+
+    /// SwiftData Entity를 Domain Entity로 변환 (비동기)
+    @available(*, deprecated, message: "Use toDomainSync within MainActor context for Swift 6 compatibility")
+    func toDomain(photoStorage: any PhotoStorageProtocol) async throws -> Diary {
         let domainPhotos = try await photos
             .sorted { $0.order < $1.order }
             .asyncMap { photoEntity in

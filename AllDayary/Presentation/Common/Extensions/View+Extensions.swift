@@ -43,7 +43,7 @@ extension View {
 
 extension View {
     /// 에러 Alert 표시
-    func errorAlert(error: Binding<Error?>, onDismiss: (() -> Void)? = nil) -> some View {
+    func errorAlert(error: Binding<(any Error)?>, onDismiss: (() -> Void)? = nil) -> some View {
         let isPresented = Binding(
             get: { error.wrappedValue != nil },
             set: { if !$0 { error.wrappedValue = nil } }

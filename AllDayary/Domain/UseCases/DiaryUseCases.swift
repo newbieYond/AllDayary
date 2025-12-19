@@ -2,12 +2,12 @@ import Foundation
 
 /// 일기 관련 비즈니스 로직을 담당하는 Use Case
 struct DiaryUseCases {
-    private let diaryRepository: DiaryRepositoryProtocol
-    private let photoStorage: PhotoStorageProtocol
+    private let diaryRepository: any DiaryRepositoryProtocol
+    private let photoStorage: any PhotoStorageProtocol
 
     init(
-        diaryRepository: DiaryRepositoryProtocol,
-        photoStorage: PhotoStorageProtocol
+        diaryRepository: any DiaryRepositoryProtocol,
+        photoStorage: any PhotoStorageProtocol
     ) {
         self.diaryRepository = diaryRepository
         self.photoStorage = photoStorage

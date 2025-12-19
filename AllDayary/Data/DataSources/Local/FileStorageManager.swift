@@ -3,7 +3,7 @@ import UIKit
 
 /// 파일 저장소 관리자
 /// 로컬 파일 시스템에 사진을 저장/로드/삭제
-final class FileStorageManager: PhotoStorageProtocol {
+final class FileStorageManager: PhotoStorageProtocol, @unchecked Sendable {
     private let fileManager = FileManager.default
     private let photosDirectory: URL
 
@@ -61,6 +61,17 @@ final class FileStorageManager: PhotoStorageProtocol {
         return try Data(contentsOf: fileURL)
     }
 
+    /// 사진 로드 (동기 - Swift 6)
+    func loadPhotoSync(_ fileName: String) throws -> Data {
+        let fileURL = photosDirectory.appendingPathComponent(fileName)
+
+        guard fileManager.fileExists(atPath: fileURL.path) else {
+            throw FileStorageError.fileNotFound
+        }
+
+        return try Data(contentsOf: fileURL)
+    }
+
     /// 사진 삭제
     func deletePhoto(_ fileName: String) async throws {
         let fileURL = photosDirectory.appendingPathComponent(fileName)
@@ -87,7 +98,7 @@ final class FileStorageManager: PhotoStorageProtocol {
     }
 
     /// 저장된 모든 사진의 총 크기 계산
-    func getTotalPhotoSize() async throws -> Int64 {
+    func getTotalPhotoSize() throws -> Int64 {
         guard let enumerator = fileManager.enumerator(
             at: photosDirectory,
             includingPropertiesForKeys: [.fileSizeKey],
@@ -157,7 +168,7 @@ final class FileStorageManager: PhotoStorageProtocol {
     // MARK: - Cleanup
 
     /// 고아 파일 정리 (데이터베이스에 없는 파일)
-    func cleanupOrphanFiles(validFileNames: Set<String>) async throws {
+    func cleanupOrphanFiles(validFileNames: Set<String>) throws {
         guard let enumerator = fileManager.enumerator(
             at: photosDirectory,
             includingPropertiesForKeys: nil,

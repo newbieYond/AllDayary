@@ -2,7 +2,7 @@ import Foundation
 
 /// 인증 저장소 구현
 /// Domain의 AuthRepositoryProtocol을 구현하여 Mock 인증 제공
-final class AuthRepository: AuthRepositoryProtocol {
+final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
     private let mockAuthDataSource: MockAuthDataSource
 
     init(mockAuthDataSource: MockAuthDataSource = MockAuthDataSource()) {

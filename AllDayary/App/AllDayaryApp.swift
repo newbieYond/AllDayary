@@ -1,35 +1,35 @@
-import SwiftUI
 import SwiftData
-import ComposableArchitecture
+import SwiftUI
 
 @main
 struct AllDayaryApp: App {
-    // SwiftData ModelContainer
     let container: ModelContainer
-
-    // TCA Store
-    let store: StoreOf<RootFeature>
+    @State private var rootFeature: RootFeature
 
     init() {
-        // SwiftData 컨테이너 초기화
         do {
             container = try ModelContainer(
                 for: DiaryEntity.self, PhotoEntity.self,
                 configurations: ModelConfiguration(isStoredInMemoryOnly: false)
             )
         } catch {
-            fatalError("Failed to initialize ModelContainer: \(error)")
+            fatalError("SwiftData 컨테이너를 초기화할 수 없습니다: \(error)")
         }
 
-        // TCA Store 초기화
-        store = Store(initialState: RootFeature.State()) {
-            RootFeature()
-        }
+        let swiftDataManager = SwiftDataManager(modelContext: container.mainContext)
+        let diaryRepository = DiaryRepository(
+            swiftDataManager: swiftDataManager,
+            fileStorageManager: FileStorageManager()
+        )
+        _rootFeature = State(initialValue: RootFeature(
+            authRepository: AuthRepository(),
+            diaryRepository: diaryRepository
+        ))
     }
 
     var body: some Scene {
         WindowGroup {
-            RootView(store: store)
+            RootView(feature: rootFeature)
                 .modelContainer(container)
         }
     }

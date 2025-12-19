@@ -41,7 +41,14 @@ extension Project {
             infoPlist: .extendingDefault(with: infoPlist),
             sources: ["\(name)/**"],
             resources: ["\(name)/Resources/**"],
-            dependencies: dependencies
+            dependencies: dependencies,
+            settings: .settings(
+                base: [
+                    "SWIFT_VERSION": "6.0",
+                    "SWIFT_STRICT_CONCURRENCY": "complete",
+                    "SWIFT_INFER_SENDABLE_FROM_CAPTURES": "YES"
+                ]
+            )
         )
 
         let testTarget = Target.target(

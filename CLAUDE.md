@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-AllDayary is a diary iOS app built with SwiftUI and The Composable Architecture (TCA). Currently in Phase 1, it's a local-only MVP without server integration.
+AllDayary is a diary iOS app built with SwiftUI and Observation. Currently in Phase 1, it's a local-only MVP without server integration.
 
 **Key Technologies:**
 - Swift + SwiftUI
-- TCA (The Composable Architecture) for state management
+- SwiftUI Observation (`@Observable`) for state management
 - SwiftData for local persistence
 - Tuist for project generation
 - Clean Architecture (Domain, Data, Presentation layers)
@@ -19,7 +19,7 @@ AllDayary is a diary iOS app built with SwiftUI and The Composable Architecture 
 
 ### Tuist Commands
 ```bash
-# Install dependencies (TCA)
+# Install dependencies
 tuist install
 
 # Generate Xcode project (required after any Tuist config changes)
@@ -69,9 +69,9 @@ open AllDayary.xcworkspace
   - **Repositories**: DiaryRepository, AuthRepository (implement Domain protocols)
 
 **Presentation Layer** (`AllDayary/Presentation/`)
-- SwiftUI + TCA
+- SwiftUI + Observation
 - Contains:
-  - **Features**: TCA features (each has Feature.swift + View.swift)
+  - **Features**: `@Observable` state objects and SwiftUI views (each has Feature.swift + View.swift)
     - Root: App-level navigation coordinator
     - Auth: Login (mock authentication)
     - DiaryList, DiaryDetail, DiaryEditor (TODO: Step 7-9)
@@ -82,9 +82,9 @@ open AllDayary.xcworkspace
 
 **Data Flow:**
 ```
-User Action → TCA Action → Reducer → Effect (async) → Use Case → Repository → SwiftData/FileStorage
-                                    ↓
-                              State Update → View Re-render
+User Action → Feature Method → async Use Case/Repository → SwiftData/FileStorage
+                              ↓
+                        @Observable State Update → View Re-render
 ```
 
 **Photo Storage Strategy:**
@@ -93,8 +93,8 @@ User Action → TCA Action → Reducer → Effect (async) → Use Case → Repos
 - Photos are compressed to max 2048px and JPEG quality 0.8
 
 **Dependency Injection:**
-- TCA Dependencies system used for repositories
-- Example: `@Dependency(\.diaryRepository) var diaryRepository`
+- Inject repository protocols through feature initializers.
+- Example: `DiaryListFeature(diaryRepository: diaryRepository)`
 
 ### Important Concurrency Rules
 
@@ -143,7 +143,7 @@ Design tokens are centralized in `Presentation/Theme/`:
 Currently no tests implemented. When adding tests:
 - Unit tests go in `AllDayaryTests/`
 - UI tests go in `AllDayaryUITests/`
-- Use TCA's TestStore for reducer testing
+- Test `@Observable` feature state and repository interactions with XCTest
 
 ## Important Files
 

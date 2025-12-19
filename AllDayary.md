@@ -81,7 +81,7 @@ Google Firebase 인증을 통한 안전한 로그인을 제공합니다.
 - **프레임워크**: SwiftUI
 - **빌드 도구**: Tuist
 - **아키텍처**: Clean Architecture
-- **상태 관리**: TCA (The Composable Architecture)
+- **상태 관리**: SwiftUI Observation (`@Observable`)
 
 ### 개발가이드
 

@@ -2,7 +2,7 @@ import Foundation
 
 /// 일기 저장소 프로토콜
 /// Data Layer에서 구현되며 Domain Layer에서는 이 프로토콜만 의존
-protocol DiaryRepositoryProtocol {
+protocol DiaryRepositoryProtocol: Sendable {
     /// 모든 일기 목록 조회
     /// - Returns: 날짜순으로 정렬된 일기 목록 (최신순)
     func fetchAllDiaries() async throws -> [Diary]

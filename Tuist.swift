@@ -2,5 +2,5 @@ import ProjectDescription
 
 let config = Config(
     compatibleXcodeVersions: .all,
-    swiftVersion: "5.9"
+    swiftVersion: "6.3.3"
 )
