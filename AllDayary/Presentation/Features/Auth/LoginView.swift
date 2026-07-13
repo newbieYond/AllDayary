@@ -44,3 +44,7 @@ struct LoginView: View {
         }
     }
 }
+
+#Preview {
+    LoginView(feature: LoginFeature(authRepository: AuthRepository()))
+}

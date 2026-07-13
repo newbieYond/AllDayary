@@ -91,3 +91,29 @@ struct DiaryEditorView: View {
         }
     }
 }
+
+#Preview("새 일기") {
+    NavigationStack {
+        DiaryEditorView(feature: DiaryEditorFeature(
+            mode: .create,
+            diaryRepository: MockDiaryRepository(),
+            onSaved: { _ in },
+            onCancelled: {}
+        ))
+    }
+}
+
+#Preview("일기 수정") {
+    NavigationStack {
+        DiaryEditorView(feature: DiaryEditorFeature(
+            mode: .edit(Diary(
+                date: .now,
+                content: "프로젝트를 진행하며 기능을 확인했다.",
+                photos: [Photo(caption: "작업 화면", order: 0)]
+            )),
+            diaryRepository: MockDiaryRepository(),
+            onSaved: { _ in },
+            onCancelled: {}
+        ))
+    }
+}

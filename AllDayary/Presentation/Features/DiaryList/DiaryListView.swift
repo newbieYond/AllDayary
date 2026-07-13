@@ -62,3 +62,16 @@ struct DiaryListView: View {
         .background(ALDColors.background)
     }
 }
+
+#Preview("빈 목록") {
+    DiaryListView(feature: DiaryListFeature(diaryRepository: MockDiaryRepository()))
+}
+
+#Preview("일기가 있는 목록") {
+    let feature = DiaryListFeature(diaryRepository: MockDiaryRepository())
+    feature.diaries = [
+        Diary(date: .now, content: "오늘은 산책하며 여유로운 시간을 보냈다."),
+        Diary(date: .now.addingTimeInterval(-86_400), content: "AllDayary 화면을 다듬었다.")
+    ]
+    return DiaryListView(feature: feature)
+}

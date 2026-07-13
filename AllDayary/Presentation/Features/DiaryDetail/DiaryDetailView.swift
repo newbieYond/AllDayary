@@ -51,3 +51,18 @@ struct DiaryDetailView: View {
         }
     }
 }
+
+#Preview {
+    NavigationStack {
+        DiaryDetailView(feature: DiaryDetailFeature(
+            diary: Diary(
+                date: .now,
+                content: "오늘은 좋은 하루였다. 저녁에는 좋아하는 음악을 들으며 하루를 정리했다.",
+                photos: [Photo(caption: "저녁 산책", order: 0)]
+            ),
+            diaryRepository: MockDiaryRepository(),
+            onUpdated: { _ in },
+            onDismiss: {}
+        ))
+    }
+}

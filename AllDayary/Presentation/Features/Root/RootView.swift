@@ -17,3 +17,10 @@ struct RootView: View {
         }
     }
 }
+
+#Preview("로그인 화면") {
+    RootView(feature: RootFeature(
+        authRepository: AuthRepository(),
+        diaryRepository: MockDiaryRepository()
+    ))
+}
