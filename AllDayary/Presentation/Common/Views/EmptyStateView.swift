@@ -28,16 +28,16 @@ struct EmptyStateView: View {
 
             Image(systemName: icon)
                 .font(.system(size: 64))
-                .foregroundColor(ALDColors.textTertiary)
+                .foregroundStyle(ALDColors.diaryAccent)
 
             VStack(spacing: ALDSpacing.xs) {
                 Text(title)
                     .font(ALDFonts.title3)
-                    .foregroundColor(ALDColors.text)
+                    .foregroundStyle(ALDColors.diaryInk)
 
                 Text(message)
                     .font(ALDFonts.bodySmall)
-                    .foregroundColor(ALDColors.textSecondary)
+                    .foregroundStyle(ALDColors.diaryInk.opacity(0.7))
                     .multilineTextAlignment(.center)
             }
 
@@ -47,8 +47,7 @@ struct EmptyStateView: View {
                         .font(ALDFonts.button)
                         .foregroundColor(.white)
                         .frame(width: 200, height: ALDSpacing.buttonHeightSmall)
-                        .background(ALDColors.primary)
-                        .cornerRadius(ALDSpacing.buttonCornerRadius)
+                        .background(ALDColors.diaryInk, in: RoundedRectangle(cornerRadius: ALDSpacing.buttonCornerRadius))
                 }
                 .padding(.top, ALDSpacing.md)
             }
@@ -57,7 +56,7 @@ struct EmptyStateView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(ALDSpacing.xl)
-        .background(ALDColors.background)
+        .background(ALDColors.diaryCanvas)
     }
 }
 

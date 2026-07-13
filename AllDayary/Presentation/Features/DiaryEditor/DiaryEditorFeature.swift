@@ -21,6 +21,7 @@ final class DiaryEditorFeature: Identifiable {
     var content: String
     var photos: [Photo]
     var isLoading = false
+    var isImportingPhotos = false
     var error: String?
 
     private let diaryRepository: any DiaryRepositoryProtocol
@@ -87,6 +88,28 @@ final class DiaryEditorFeature: Identifiable {
     func updatePhotoCaption(id: Photo.ID, caption: String) {
         guard let index = photos.firstIndex(where: { $0.id == id }) else { return }
         photos[index].caption = caption
+    }
+
+    /// 사진 선택을 시작합니다.
+    func startPhotoImport() {
+        guard !isImportingPhotos else { return }
+        isImportingPhotos = true
+    }
+
+    /// 선택한 이미지 데이터를 일기 사진으로 추가합니다.
+    func finishPhotoImport(imageDataItems: [Data], failedCount: Int) {
+        defer { isImportingPhotos = false }
+
+        for imageData in imageDataItems where !imageData.isEmpty {
+            photos.append(Photo(
+                imageData: imageData,
+                order: photos.count
+            ))
+        }
+
+        if failedCount > 0 {
+            error = "선택한 사진 중 \(failedCount)장을 불러오지 못했습니다."
+        }
     }
 
     func cancel() {

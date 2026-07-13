@@ -22,6 +22,18 @@ enum ALDColors {
     /// 기본 배경색
     static let background = Color(hex: "F2F2F7")
 
+    /// 일기 작성 화면 배경색
+    static let diaryCanvas = Color(hex: "EAF2F5")
+
+    /// 일기 작성 화면 카드 배경색
+    static let diarySurface = Color.white.opacity(0.78)
+
+    /// 일기 작성 화면 주요 텍스트 색상
+    static let diaryInk = Color(hex: "355A4A")
+
+    /// 일기 작성 화면 강조 색상
+    static let diaryAccent = Color(hex: "D9907D")
+
     /// 카드/셀 배경색
     static let cardBackground = Color.white
 

@@ -11,17 +11,17 @@ struct LoadingView: View {
     var body: some View {
         VStack(spacing: ALDSpacing.md) {
             ProgressView()
-                .progressViewStyle(CircularProgressViewStyle(tint: ALDColors.primary))
+                .progressViewStyle(CircularProgressViewStyle(tint: ALDColors.diaryAccent))
                 .scaleEffect(1.5)
 
             if let message = message {
                 Text(message)
                     .font(ALDFonts.bodySmall)
-                    .foregroundColor(ALDColors.textSecondary)
+                    .foregroundStyle(ALDColors.diaryInk.opacity(0.7))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(ALDColors.background.opacity(0.9))
+        .background(ALDColors.diaryCanvas.opacity(0.92))
     }
 }
 

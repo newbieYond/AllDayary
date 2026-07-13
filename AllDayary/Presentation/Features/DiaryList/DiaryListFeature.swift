@@ -6,12 +6,10 @@ import Observation
 @Observable
 final class DiaryListFeature {
     enum Destination: Identifiable {
-        case detail(DiaryDetailFeature)
         case editor(DiaryEditorFeature)
 
         var id: UUID {
             switch self {
-            case let .detail(feature): feature.id
             case let .editor(feature): feature.id
             }
         }
@@ -49,18 +47,8 @@ final class DiaryListFeature {
         destination = .editor(makeEditor(mode: .create))
     }
 
-    func showDiary(_ diary: Diary) {
-        destination = .detail(DiaryDetailFeature(
-            diary: diary,
-            diaryRepository: diaryRepository,
-            onUpdated: { [weak self] diary in
-                self?.replace(diary)
-                self?.destination = nil
-            },
-            onDismiss: { [weak self] in
-                self?.destination = nil
-            }
-        ))
+    func editDiary(_ diary: Diary) {
+        destination = .editor(makeEditor(mode: .edit(diary)))
     }
 
     func deleteDiary(id: UUID) {

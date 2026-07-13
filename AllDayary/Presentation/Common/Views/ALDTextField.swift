@@ -24,26 +24,25 @@ struct ALDTextField: View {
             if !title.isEmpty {
                 Text(title)
                     .font(ALDFonts.subheadline)
-                    .foregroundColor(ALDColors.textSecondary)
+                    .foregroundStyle(ALDColors.diaryInk.opacity(0.7))
             }
 
             HStack(spacing: ALDSpacing.sm) {
                 if let icon = icon {
                     Image(systemName: icon)
-                        .foregroundColor(ALDColors.textSecondary)
+                        .foregroundStyle(ALDColors.diaryInk.opacity(0.7))
                         .frame(width: ALDSpacing.icon)
                 }
 
                 TextField(placeholder, text: $text)
                     .font(ALDFonts.body)
-                    .foregroundColor(ALDColors.text)
+                    .foregroundStyle(ALDColors.diaryInk)
             }
             .padding(ALDSpacing.sm)
-            .background(ALDColors.cardBackground)
-            .cornerRadius(ALDSpacing.cornerRadiusSmall)
+            .background(ALDColors.diarySurface, in: RoundedRectangle(cornerRadius: ALDSpacing.cornerRadiusSmall))
             .overlay(
                 RoundedRectangle(cornerRadius: ALDSpacing.cornerRadiusSmall)
-                    .stroke(ALDColors.border, lineWidth: 1)
+                    .stroke(ALDColors.diaryInk.opacity(0.18), lineWidth: 1)
             )
         }
     }
@@ -73,5 +72,5 @@ struct ALDTextField: View {
         )
     }
     .padding()
-    .background(ALDColors.background)
+    .background(ALDColors.diaryCanvas)
 }

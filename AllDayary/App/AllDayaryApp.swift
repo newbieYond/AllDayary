@@ -22,7 +22,6 @@ struct AllDayaryApp: App {
             fileStorageManager: FileStorageManager()
         )
         _rootFeature = State(initialValue: RootFeature(
-            authRepository: AuthRepository(),
             diaryRepository: diaryRepository
         ))
     }

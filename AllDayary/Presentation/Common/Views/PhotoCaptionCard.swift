@@ -5,21 +5,17 @@ struct PhotoCaptionCard: View {
     let image: UIImage?
     let caption: String
     let onCaptionChange: ((String) -> Void)?
-    let onDelete: (() -> Void)?
 
-    @State private var isEditingCaption = false
     @State private var editingCaption: String
 
     init(
         image: UIImage?,
         caption: String,
-        onCaptionChange: ((String) -> Void)? = nil,
-        onDelete: (() -> Void)? = nil
+        onCaptionChange: ((String) -> Void)? = nil
     ) {
         self.image = image
         self.caption = caption
         self.onCaptionChange = onCaptionChange
-        self.onDelete = onDelete
         self._editingCaption = State(initialValue: caption)
     }
 
@@ -51,21 +47,16 @@ struct PhotoCaptionCard: View {
             // 캡션
             if let onCaptionChange = onCaptionChange {
                 // 편집 가능
-                HStack(spacing: ALDSpacing.sm) {
-                    TextField("사진 설명을 입력하세요", text: $editingCaption)
-                        .font(ALDFonts.photoCaption)
-                        .foregroundColor(ALDColors.textSecondary)
-                        .onChange(of: editingCaption) { _, newValue in
-                            onCaptionChange(newValue)
-                        }
-
-                    if let onDelete = onDelete {
-                        Button(action: onDelete) {
-                            Image.icon(ALDIcons.delete)
-                                .foregroundColor(ALDColors.error)
-                        }
+                TextField("사진 설명을 입력하세요", text: $editingCaption, axis: .vertical)
+                    .font(ALDFonts.photoCaption)
+                    .foregroundStyle(ALDColors.textSecondary)
+                    .lineSpacing(ALDSpacing.xxs)
+                    .lineLimit(1...5)
+                    .padding(.vertical, ALDSpacing.xs)
+                    .onChange(of: editingCaption) { _, newValue in
+                        onCaptionChange(newValue)
                     }
-                }
+                .accessibilityLabel("사진 설명")
             } else if !caption.isEmpty {
                 // 읽기 전용
                 Text(caption)
@@ -83,15 +74,14 @@ struct PhotoCaptionCard: View {
 #Preview {
     VStack(spacing: ALDSpacing.md) {
         PhotoCaptionCard(
-            image: nil,
-            caption: "아름다운 석양",
-            onCaptionChange: { _ in },
-            onDelete: { }
+            image: PreviewDiaryData.diary.photos[0].imageData.flatMap(UIImage.init(data:)),
+            caption: PreviewDiaryData.diary.photos[0].caption,
+            onCaptionChange: { _ in }
         )
 
         PhotoCaptionCard(
-            image: nil,
-            caption: "바다를 배경으로"
+            image: PreviewDiaryData.diary.photos[1].imageData.flatMap(UIImage.init(data:)),
+            caption: PreviewDiaryData.diary.photos[1].caption
         )
     }
     .padding()

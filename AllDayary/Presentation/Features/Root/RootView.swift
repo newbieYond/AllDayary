@@ -5,22 +5,10 @@ struct RootView: View {
     let feature: RootFeature
 
     var body: some View {
-        Group {
-            if feature.isAuthenticated {
-                DiaryListView(feature: feature.diaryListFeature)
-            } else {
-                LoginView(feature: feature.loginFeature)
-            }
-        }
-        .task {
-            feature.loadAuthenticationState()
-        }
+        DiaryListView(feature: feature.diaryListFeature)
     }
 }
 
-#Preview("로그인 화면") {
-    RootView(feature: RootFeature(
-        authRepository: AuthRepository(),
-        diaryRepository: MockDiaryRepository()
-    ))
+#Preview("일기 목록") {
+    RootView(feature: RootFeature(diaryRepository: MockDiaryRepository()))
 }

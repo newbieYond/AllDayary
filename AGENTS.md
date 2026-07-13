@@ -10,7 +10,7 @@
 
 - `mise install` — 저장소에서 고정한 도구 버전을 설치합니다.
 - `tuist install` — 외부 패키지를 해석합니다.
-- `tuist generate` — 매니페스트나 소스 구조 변경 후 `AllDayary.xcworkspace`를 다시 생성합니다.
+- `tuist generate` — 매니페스트나 소스 구조 변경 후 `AllDayary.xcworkspace`를 다시 생성합니다. 에이전트가 파일을 추가·이동·삭제하거나 Tuist 매니페스트를 수정한 경우, 작업 완료 전 반드시 이 명령을 실행합니다.
 - `tuist build AllDayary` — 앱 타깃을 빌드합니다.
 - `tuist test AllDayary` — 단위 테스트를 실행합니다.
 - `tuist run AllDayary` — 설정된 시뮬레이터 또는 기기에서 빌드·실행합니다.
@@ -25,6 +25,10 @@ Swift 6 언어 모드와 표준 네 칸 들여쓰기를 사용합니다. 타입�
 문서, 사용자 노출 문구, 코드 주석은 반드시 한국어로 작성합니다. 코드 식별자와 Apple API 명칭은 기존 Swift 관례를 유지합니다.
 
 Clean Architecture 경계를 지키세요. `Domain`은 프레임워크에 독립적으로 유지하고 `Data`가 Domain 프로토콜을 구현합니다. SwiftData 작업은 메인 액터에 격리되므로 `MainActor.run` 안에서 비동기 함수를 호출하지 마세요.
+
+## 아키텍처 및 데이터 처리
+
+서버 없는 Phase 1 MVP입니다. `@Observable`과 Mock 인증을 사용합니다. 사진 메타데이터는 SwiftData, 파일은 `Documents/Photos/`에 저장합니다. 이미지 파일은 `FileStorageManager`로만 다루며 저장 시 긴 변을 2048px, JPEG 품질 0.8로 압축합니다. 저장소 프로토콜은 Feature 생성자로 주입하세요. 색상·글꼴·간격·SF Symbols는 `Presentation/Theme/`의 `ALD*` 토큰을 사용합니다.
 
 ## 테스트 지침
 

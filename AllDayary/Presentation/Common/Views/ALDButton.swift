@@ -33,8 +33,11 @@ struct ALDButton: View {
             .frame(maxWidth: .infinity)
             .frame(height: ALDSpacing.buttonHeight)
             .foregroundColor(style.foregroundColor)
-            .background(style.backgroundColor)
-            .cornerRadius(ALDSpacing.buttonCornerRadius)
+            .background(style.backgroundColor, in: RoundedRectangle(cornerRadius: ALDSpacing.buttonCornerRadius))
+            .overlay {
+                RoundedRectangle(cornerRadius: ALDSpacing.buttonCornerRadius)
+                    .stroke(style.borderColor, lineWidth: 1)
+            }
         }
         .disabled(isLoading)
     }
@@ -48,9 +51,9 @@ struct ALDButton: View {
         var backgroundColor: Color {
             switch self {
             case .primary:
-                return ALDColors.primary
+                return ALDColors.diaryInk
             case .secondary:
-                return ALDColors.secondary
+                return ALDColors.diaryAccent
             case .destructive:
                 return ALDColors.error
             case .outline:
@@ -63,7 +66,16 @@ struct ALDButton: View {
             case .primary, .secondary, .destructive:
                 return .white
             case .outline:
-                return ALDColors.primary
+                return ALDColors.diaryInk
+            }
+        }
+
+        var borderColor: Color {
+            switch self {
+            case .outline:
+                return ALDColors.diaryInk.opacity(0.3)
+            default:
+                return .white.opacity(0.35)
             }
         }
     }

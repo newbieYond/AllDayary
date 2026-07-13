@@ -14,12 +14,12 @@ struct DiaryRowView: View {
                 // 날짜
                 Text(diary.date.formatted(style: .medium))
                     .font(ALDFonts.caption1)
-                    .foregroundColor(ALDColors.diaryDate)
+                    .foregroundStyle(ALDColors.diaryInk.opacity(0.65))
 
                 // 내용 미리보기
                 Text(diary.content)
                     .font(ALDFonts.body)
-                    .foregroundColor(ALDColors.text)
+                    .foregroundStyle(ALDColors.diaryInk)
                     .lineLimit(2)
 
                 // 사진 개수
@@ -27,11 +27,11 @@ struct DiaryRowView: View {
                     HStack(spacing: ALDSpacing.xxs) {
                         Image.icon(ALDIcons.photo)
                             .font(.system(size: 12))
-                            .foregroundColor(ALDColors.textSecondary)
+                            .foregroundStyle(ALDColors.diaryInk.opacity(0.65))
 
                         Text("\(diary.photos.count)장")
                             .font(ALDFonts.caption2)
-                            .foregroundColor(ALDColors.textSecondary)
+                            .foregroundStyle(ALDColors.diaryInk.opacity(0.65))
                     }
                 }
             }
@@ -41,11 +41,15 @@ struct DiaryRowView: View {
             // 화살표
             Image.icon("chevron.right")
                 .font(.system(size: 14))
-                .foregroundColor(ALDColors.textTertiary)
+                .foregroundStyle(ALDColors.diaryInk.opacity(0.35))
         }
         .padding(ALDSpacing.md)
-        .background(ALDColors.cardBackground)
-        .cornerRadius(ALDSpacing.cardCornerRadius)
+        .background(ALDColors.diarySurface, in: RoundedRectangle(cornerRadius: ALDSpacing.cardCornerRadius))
+        .overlay {
+            RoundedRectangle(cornerRadius: ALDSpacing.cardCornerRadius)
+                .stroke(.white.opacity(0.85), lineWidth: 1)
+        }
+        .shadow(color: ALDColors.diaryInk.opacity(0.06), radius: 10, y: 5)
     }
 
     // MARK: - Thumbnail View
@@ -64,13 +68,13 @@ struct DiaryRowView: View {
         } else {
             // 플레이스홀더
             Rectangle()
-                .fill(ALDColors.secondaryBackground)
+            .fill(ALDColors.diaryInk.opacity(0.1))
                 .frame(width: ALDSpacing.photoThumbnail, height: ALDSpacing.photoThumbnail)
                 .cornerRadius(ALDSpacing.cornerRadiusSmall)
                 .overlay(
                     Image.icon(ALDIcons.diary)
                         .font(.system(size: 24))
-                        .foregroundColor(ALDColors.textTertiary)
+                        .foregroundStyle(ALDColors.diaryInk.opacity(0.4))
                 )
         }
     }
@@ -99,5 +103,5 @@ struct DiaryRowView: View {
         )
     }
     .padding()
-    .background(ALDColors.background)
+    .background(ALDColors.diaryCanvas)
 }

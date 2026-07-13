@@ -3,10 +3,13 @@ import SwiftUI
 /// 일기 목록 화면입니다.
 struct DiaryListView: View {
     @Bindable var feature: DiaryListFeature
+    @State private var diaryPendingDeletion: Diary?
 
     var body: some View {
         NavigationStack {
             ZStack {
+                ALDColors.diaryCanvas.ignoresSafeArea()
+
                 if feature.diaries.isEmpty && !feature.isLoading {
                     EmptyStateView.noDiaries { feature.createDiary() }
                 } else {
@@ -14,11 +17,18 @@ struct DiaryListView: View {
                 }
             }
             .navigationTitle("AllDayary")
+            .toolbarBackground(ALDColors.diaryCanvas, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { feature.createDiary() } label: {
                         Image.icon(ALDIcons.add)
+                            .font(.system(size: ALDSpacing.iconSmall, weight: .bold))
+                            .frame(width: 36, height: 36)
+                            .background(ALDColors.diaryAccent, in: Circle())
+                            .foregroundStyle(.white)
                     }
+                    .accessibilityLabel("일기 작성")
                 }
             }
             .loadingOverlay(isLoading: feature.isLoading)
@@ -31,12 +41,23 @@ struct DiaryListView: View {
             } message: {
                 Text(feature.error ?? "")
             }
+            .alert("일기를 삭제할까요?", isPresented: Binding(
+                get: { diaryPendingDeletion != nil },
+                set: { if !$0 { diaryPendingDeletion = nil } }
+            )) {
+                Button("삭제", role: .destructive) {
+                    guard let diary = diaryPendingDeletion else { return }
+                    feature.deleteDiary(id: diary.id)
+                    diaryPendingDeletion = nil
+                }
+                Button("취소", role: .cancel) { diaryPendingDeletion = nil }
+            } message: {
+                Text("삭제한 일기와 첨부 사진은 복구할 수 없습니다.")
+            }
             .sheet(item: $feature.destination) { destination in
                 switch destination {
                 case let .editor(editor):
                     NavigationStack { DiaryEditorView(feature: editor) }
-                case let .detail(detail):
-                    NavigationStack { DiaryDetailView(feature: detail) }
                 }
             }
         }
@@ -47,10 +68,10 @@ struct DiaryListView: View {
             LazyVStack(spacing: ALDSpacing.sm) {
                 ForEach(feature.diaries) { diary in
                     DiaryRowView(diary: diary)
-                        .onTapGesture { feature.showDiary(diary) }
+                        .onTapGesture { feature.editDiary(diary) }
                         .contextMenu {
                             Button(role: .destructive) {
-                                feature.deleteDiary(id: diary.id)
+                                diaryPendingDeletion = diary
                             } label: {
                                 Label("삭제", systemImage: ALDIcons.delete)
                             }
@@ -59,7 +80,7 @@ struct DiaryListView: View {
             }
             .padding(ALDSpacing.screenPadding)
         }
-        .background(ALDColors.background)
+        .background(ALDColors.diaryCanvas)
     }
 }
 
@@ -69,9 +90,6 @@ struct DiaryListView: View {
 
 #Preview("일기가 있는 목록") {
     let feature = DiaryListFeature(diaryRepository: MockDiaryRepository())
-    feature.diaries = [
-        Diary(date: .now, content: "오늘은 산책하며 여유로운 시간을 보냈다."),
-        Diary(date: .now.addingTimeInterval(-86_400), content: "AllDayary 화면을 다듬었다.")
-    ]
+    feature.diaries = PreviewDiaryData.diaries
     return DiaryListView(feature: feature)
 }
