@@ -6,7 +6,15 @@ import Observation
 final class RootFeature {
     let diaryListFeature: DiaryListFeature
 
-    init(diaryRepository: any DiaryRepositoryProtocol) {
-        self.diaryListFeature = DiaryListFeature(diaryRepository: diaryRepository)
+    init(
+        diaryRepository: any DiaryRepositoryProtocol,
+        calendarEventRepository: any CalendarEventRepositoryProtocol = MockCalendarEventRepository(),
+        calendarSelectionStore: any CalendarSelectionStoreProtocol = MockCalendarSelectionStore()
+    ) {
+        self.diaryListFeature = DiaryListFeature(
+            diaryRepository: diaryRepository,
+            calendarEventRepository: calendarEventRepository,
+            calendarSelectionStore: calendarSelectionStore
+        )
     }
 }

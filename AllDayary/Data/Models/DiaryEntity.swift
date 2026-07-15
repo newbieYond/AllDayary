@@ -7,7 +7,9 @@ import SwiftData
 final class DiaryEntity {
     @Attribute(.unique) var id: UUID
     var date: Date
+    var title: String?
     var content: String
+    var mood: String?
     var createdAt: Date
     var updatedAt: Date
 
@@ -16,14 +18,18 @@ final class DiaryEntity {
     init(
         id: UUID,
         date: Date,
+        title: String? = nil,
         content: String,
+        mood: String? = nil,
         photos: [PhotoEntity] = [],
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
         self.id = id
         self.date = date
+        self.title = title
         self.content = content
+        self.mood = mood
         self.photos = photos
         self.createdAt = createdAt
         self.updatedAt = updatedAt
@@ -52,7 +58,9 @@ extension DiaryEntity {
         return Diary(
             id: id,
             date: date,
+            title: title,
             content: content,
+            mood: mood,
             photos: domainPhotos,
             createdAt: createdAt,
             updatedAt: updatedAt
@@ -77,7 +85,9 @@ extension DiaryEntity {
         return Diary(
             id: id,
             date: date,
+            title: title,
             content: content,
+            mood: mood,
             photos: domainPhotos,
             createdAt: createdAt,
             updatedAt: updatedAt
@@ -92,7 +102,9 @@ extension DiaryEntity {
         DiaryEntity(
             id: diary.id,
             date: diary.date,
+            title: diary.title,
             content: diary.content,
+            mood: diary.mood,
             photos: photoEntities,
             createdAt: diary.createdAt,
             updatedAt: diary.updatedAt

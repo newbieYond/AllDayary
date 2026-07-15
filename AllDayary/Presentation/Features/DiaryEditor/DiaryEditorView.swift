@@ -6,24 +6,28 @@ struct DiaryEditorView: View {
     @Bindable var feature: DiaryEditorFeature
     @FocusState private var isContentFocused: Bool
     @State private var selectedPhotoItems: [PhotosPickerItem] = []
-    @State private var selectedMood = "🙂"
 
     var body: some View {
         ZStack {
             ALDColors.diaryCanvas.ignoresSafeArea()
 
-            ScrollView {
-                VStack(spacing: ALDSpacing.lg) {
-                    DiaryEditorHeader(
-                        canSave: feature.canSave,
-                        isSaving: feature.isLoading,
-                        onCancel: feature.cancel,
-                        onSave: feature.save
-                    )
+            VStack(spacing: 0) {
+                DiaryEditorHeader(
+                    canSave: feature.canSave,
+                    isSaving: feature.isLoading,
+                    onCancel: feature.cancel,
+                    onSave: feature.save
+                )
+                .padding(.horizontal, ALDSpacing.screenPadding)
+                .padding(.top, ALDSpacing.screenPadding)
+                .padding(.bottom, ALDSpacing.xs)
 
+                ScrollView {
+                    VStack(spacing: ALDSpacing.lg) {
                     DiaryEntryComposer(
                         date: $feature.date,
-                        mood: $selectedMood,
+                        title: $feature.title,
+                        mood: $feature.mood,
                         content: $feature.content,
                         isContentFocused: $isContentFocused
                     )
@@ -34,9 +38,11 @@ struct DiaryEditorView: View {
                         isImportingPhotos: feature.isImportingPhotos,
                         onCaptionChange: feature.updatePhotoCaption
                     )
+                    }
+                    .padding(.horizontal, ALDSpacing.screenPadding)
+                    .padding(.bottom, ALDSpacing.screenPadding)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(ALDSpacing.screenPadding)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -132,12 +138,27 @@ private struct DiaryEditorHeader: View {
 /// 날짜, 감정, 본문을 입력하는 일기 카드입니다.
 private struct DiaryEntryComposer: View {
     @Binding var date: Date
-    @Binding var mood: String
+    @Binding var title: String
+    @Binding var mood: String?
     @Binding var content: String
     var isContentFocused: FocusState<Bool>.Binding
 
-    private let moods = ["😀", "🙂", "😌", "🥲", "😤", "😴"]
+    private let moods = [
+        MoodOption(emoji: "😊", label: "기분 좋아요"),
+        MoodOption(emoji: "🥰", label: "행복해요"),
+        MoodOption(emoji: "😌", label: "평온해요"),
+        MoodOption(emoji: "🤔", label: "생각이 많아요"),
+        MoodOption(emoji: "🥹", label: "뭉클해요"),
+        MoodOption(emoji: "😔", label: "아쉬워요"),
+        MoodOption(emoji: "😢", label: "속상해요"),
+        MoodOption(emoji: "😤", label: "답답해요"),
+        MoodOption(emoji: "😴", label: "피곤해요"),
+        MoodOption(emoji: "🌿", label: "여유로워요"),
+        MoodOption(emoji: "☕️", label: "소소해요"),
+        MoodOption(emoji: "✨", label: "설레요")
+    ]
     @State private var isShowingDatePicker = false
+    @State private var isShowingMoodPicker = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: ALDSpacing.md) {
@@ -175,21 +196,66 @@ private struct DiaryEntryComposer: View {
 
                 Spacer()
 
-                Menu {
-                    ForEach(moods, id: \.self) { item in
-                        Button(item) { mood = item }
-                    }
+                Button {
+                    isShowingMoodPicker.toggle()
                 } label: {
-                    Text(mood)
+                    Text(mood ?? "🙂")
                         .font(.system(size: 24))
                         .frame(width: 40, height: 40)
                         .background(ALDColors.diaryCanvas.opacity(0.7), in: Circle())
                 }
-                .accessibilityLabel("오늘의 감정")
+                .accessibilityLabel("오늘의 기분 선택")
             }
 
             Divider()
                 .overlay(ALDColors.diaryInk.opacity(0.12))
+
+            TextField("제목", text: $title)
+                .font(ALDFonts.title3)
+                .foregroundStyle(ALDColors.diaryInk)
+                .textInputAutocapitalization(.sentences)
+                .accessibilityLabel("일기 제목")
+
+            Divider()
+                .overlay(ALDColors.diaryInk.opacity(0.12))
+
+            if isShowingMoodPicker {
+                VStack(alignment: .leading, spacing: ALDSpacing.xs) {
+                    Text("오늘의 기분")
+                        .font(ALDFonts.caption1)
+                        .foregroundStyle(ALDColors.diaryInk.opacity(0.65))
+
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.flexible(), spacing: ALDSpacing.xs), count: 6),
+                        spacing: ALDSpacing.xs
+                    ) {
+                        ForEach(moods) { option in
+                            Button {
+                                mood = option.emoji
+                                isShowingMoodPicker = false
+                            } label: {
+                                Text(option.emoji)
+                                    .font(.system(size: 24))
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 42)
+                                    .background(
+                                        mood == option.emoji ? ALDColors.diaryAccent.opacity(0.22) : ALDColors.diaryCanvas.opacity(0.62),
+                                        in: RoundedRectangle(cornerRadius: ALDSpacing.cornerRadiusSmall)
+                                    )
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: ALDSpacing.cornerRadiusSmall)
+                                            .stroke(
+                                                mood == option.emoji ? ALDColors.diaryAccent : .clear,
+                                                lineWidth: 1.5
+                                            )
+                                    }
+                            }
+                            .accessibilityLabel(option.label)
+                            .accessibilityAddTraits(mood == option.emoji ? .isSelected : [])
+                        }
+                    }
+                }
+            }
 
             TextEditor(text: $content)
                 .font(ALDFonts.diaryContent)
@@ -212,6 +278,14 @@ private struct DiaryEntryComposer: View {
                 .presentationDragIndicator(.visible)
         }
     }
+}
+
+/// 일기에 기록할 감정 선택 항목입니다.
+private struct MoodOption: Identifiable {
+    let emoji: String
+    let label: String
+
+    var id: String { emoji }
 }
 
 /// 한국어 날짜를 선택하는 테마형 시트입니다.

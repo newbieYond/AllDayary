@@ -18,7 +18,9 @@ final class DiaryEditorFeature: Identifiable {
     let id = UUID()
     let mode: EditMode
     var date: Date
+    var title: String
     var content: String
+    var mood: String?
     var photos: [Photo]
     var isLoading = false
     var isImportingPhotos = false
@@ -42,17 +44,21 @@ final class DiaryEditorFeature: Identifiable {
         switch mode {
         case .create:
             date = Date()
+            title = ""
             content = ""
+            mood = "🙂"
             photos = []
         case let .edit(diary):
             date = diary.date
-            content = diary.content
+            title = diary.title ?? diary.displayTitle
+            content = diary.title == nil ? diary.displayContent : diary.content
+            mood = diary.mood ?? "🙂"
             photos = diary.photos
         }
     }
 
     var canSave: Bool {
-        !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     func save() {
@@ -63,7 +69,9 @@ final class DiaryEditorFeature: Identifiable {
         let diary = Diary(
             id: mode.diary?.id ?? UUID(),
             date: date,
+            title: title,
             content: content,
+            mood: mood,
             photos: photos,
             createdAt: mode.diary?.createdAt ?? Date(),
             updatedAt: Date()

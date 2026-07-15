@@ -30,7 +30,8 @@ extension Project {
             "UIMainStoryboardFile": "",
             "UILaunchStoryboardName": "LaunchScreen",
             "NSPhotoLibraryUsageDescription": "일기에 첨부할 사진을 선택하기 위해 사진 라이브러리 접근 권한이 필요합니다.",
-            "NSPhotoLibraryAddUsageDescription": "사진을 저장하기 위해 사진 라이브러리 접근 권한이 필요합니다."
+            "NSPhotoLibraryAddUsageDescription": "사진을 저장하기 위해 사진 라이브러리 접근 권한이 필요합니다.",
+            "NSCalendarsFullAccessUsageDescription": "일기와 함께 기기 캘린더 일정을 표시하고 새 일정을 추가하기 위해 캘린더 접근 권한이 필요합니다."
         ]
 
         let mainTarget = Target.target(

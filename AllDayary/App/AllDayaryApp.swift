@@ -22,7 +22,9 @@ struct AllDayaryApp: App {
             fileStorageManager: FileStorageManager()
         )
         _rootFeature = State(initialValue: RootFeature(
-            diaryRepository: diaryRepository
+            diaryRepository: diaryRepository,
+            calendarEventRepository: EventKitCalendarEventRepository(),
+            calendarSelectionStore: UserDefaultsCalendarSelectionStore()
         ))
     }
 

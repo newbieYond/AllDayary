@@ -6,33 +6,31 @@ struct DiaryRowView: View {
 
     var body: some View {
         HStack(spacing: ALDSpacing.md) {
-            // 썸네일 (첫 번째 사진 또는 플레이스홀더)
+            // 사진 썸네일
             thumbnailView
 
             // 콘텐츠
             VStack(alignment: .leading, spacing: ALDSpacing.xs) {
-                // 날짜
-                Text(diary.date.formatted(style: .medium))
-                    .font(ALDFonts.caption1)
-                    .foregroundStyle(ALDColors.diaryInk.opacity(0.65))
+                HStack(spacing: ALDSpacing.xs) {
+                    Text(diary.date.formatted(style: .medium))
+                        .font(ALDFonts.caption1)
+                        .foregroundStyle(ALDColors.diaryInk.opacity(0.65))
 
-                // 내용 미리보기
-                Text(diary.content)
+                    Text(diary.mood ?? "🙂")
+                        .font(.system(size: 16))
+                        .accessibilityLabel("기분 \(diary.mood ?? "🙂")")
+                }
+
+                Text(diary.displayTitle)
+                    .font(ALDFonts.body.weight(.bold))
+                    .foregroundStyle(ALDColors.diaryInk)
+                    .lineLimit(1)
+
+                if !diary.displayContent.isEmpty {
+                    Text(diary.displayContent)
                     .font(ALDFonts.body)
                     .foregroundStyle(ALDColors.diaryInk)
                     .lineLimit(2)
-
-                // 사진 개수
-                if !diary.photos.isEmpty {
-                    HStack(spacing: ALDSpacing.xxs) {
-                        Image.icon(ALDIcons.photo)
-                            .font(.system(size: 12))
-                            .foregroundStyle(ALDColors.diaryInk.opacity(0.65))
-
-                        Text("\(diary.photos.count)장")
-                            .font(ALDFonts.caption2)
-                            .foregroundStyle(ALDColors.diaryInk.opacity(0.65))
-                    }
                 }
             }
 
@@ -56,15 +54,24 @@ struct DiaryRowView: View {
 
     @ViewBuilder
     private var thumbnailView: some View {
-        if let firstPhoto = diary.photos.first,
-           let imageData = firstPhoto.imageData,
-           let uiImage = UIImage(data: imageData) {
-            Image(uiImage: uiImage)
-                .resizable()
-                .scaledToFill()
-                .frame(width: ALDSpacing.photoThumbnail, height: ALDSpacing.photoThumbnail)
-                .clipped()
-                .cornerRadius(ALDSpacing.cornerRadiusSmall)
+        if !diary.photos.isEmpty {
+            ZStack(alignment: .bottomTrailing) {
+                ZStack(alignment: .bottomLeading) {
+                    ForEach(Array(diary.photos.prefix(3).indices.reversed()), id: \.self) { index in
+                        photoCard(diary.photos[index])
+                            .offset(x: CGFloat(index) * 4, y: -CGFloat(index) * 3)
+                    }
+                }
+                .frame(width: ALDSpacing.photoThumbnail + 8, height: ALDSpacing.photoThumbnail)
+
+                Text("\(diary.photos.count)장")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(ALDColors.diaryInk.opacity(0.78), in: Capsule())
+                    .offset(x: 3, y: 3)
+            }
         } else {
             // 플레이스홀더
             Rectangle()
@@ -76,6 +83,27 @@ struct DiaryRowView: View {
                         .font(.system(size: 24))
                         .foregroundStyle(ALDColors.diaryInk.opacity(0.4))
                 )
+        }
+    }
+
+    @ViewBuilder
+    private func photoCard(_ photo: Photo) -> some View {
+        if let imageData = photo.imageData, let uiImage = UIImage(data: imageData) {
+            Image(uiImage: uiImage)
+                .resizable()
+                .scaledToFill()
+                .frame(width: ALDSpacing.photoThumbnail, height: ALDSpacing.photoThumbnail)
+                .clipped()
+                .cornerRadius(ALDSpacing.cornerRadiusSmall)
+                .overlay {
+                    RoundedRectangle(cornerRadius: ALDSpacing.cornerRadiusSmall)
+                        .stroke(.white, lineWidth: 2)
+                }
+        } else {
+            Rectangle()
+                .fill(ALDColors.diaryInk.opacity(0.1))
+                .frame(width: ALDSpacing.photoThumbnail, height: ALDSpacing.photoThumbnail)
+                .cornerRadius(ALDSpacing.cornerRadiusSmall)
         }
     }
 }

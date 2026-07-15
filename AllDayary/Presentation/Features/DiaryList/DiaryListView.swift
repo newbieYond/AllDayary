@@ -10,25 +10,54 @@ struct DiaryListView: View {
             ZStack {
                 ALDColors.diaryCanvas.ignoresSafeArea()
 
-                if feature.diaries.isEmpty && !feature.isLoading {
+                if feature.diaries.isEmpty && feature.calendarEvents.isEmpty && !feature.isLoading {
                     EmptyStateView.noDiaries { feature.createDiary() }
                 } else {
                     diaryList
                 }
             }
-            .navigationTitle("AllDayary")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(ALDColors.diaryCanvas, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button { feature.createDiary() } label: {
-                        Image.icon(ALDIcons.add)
-                            .font(.system(size: ALDSpacing.iconSmall, weight: .bold))
-                            .frame(width: 36, height: 36)
-                            .background(ALDColors.diaryAccent, in: Circle())
-                            .foregroundStyle(.white)
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button { feature.showCalendarSettings() } label: {
+                        Image(systemName: "gearshape")
+                            .font(.system(size: ALDSpacing.iconSmall, weight: .semibold))
+                            .frame(width: 34, height: 34)
+                            .foregroundStyle(ALDColors.diaryInk)
                     }
-                    .accessibilityLabel("일기 작성")
+                    .accessibilityLabel("캘린더 설정")
+                }
+
+                ToolbarItem(placement: .principal) {
+                    Label("AllDayary", systemImage: "leaf.fill")
+                        .font(.system(size: 22, weight: .semibold, design: .serif))
+                        .foregroundStyle(ALDColors.diaryInk)
+                        .labelStyle(.titleAndIcon)
+                        .accessibilityLabel("AllDayary")
+                }
+
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    HStack(spacing: ALDSpacing.xxs) {
+                        Button { feature.createCalendarEvent() } label: {
+                            Image.icon(ALDIcons.calendar)
+                                .font(.system(size: ALDSpacing.iconSmall, weight: .bold))
+                                .frame(width: 34, height: 34)
+                                .background(ALDColors.diaryAccent, in: Circle())
+                                .foregroundStyle(.white)
+                        }
+                        .accessibilityLabel("캘린더 일정 추가")
+
+                        Button { feature.createDiary() } label: {
+                            Image.icon(ALDIcons.add)
+                                .font(.system(size: ALDSpacing.iconSmall, weight: .bold))
+                                .frame(width: 34, height: 34)
+                                .background(ALDColors.diaryAccent, in: Circle())
+                                .foregroundStyle(.white)
+                        }
+                        .accessibilityLabel("일기 작성")
+                    }
                 }
             }
             .loadingOverlay(isLoading: feature.isLoading)
@@ -58,6 +87,10 @@ struct DiaryListView: View {
                 switch destination {
                 case let .editor(editor):
                     NavigationStack { DiaryEditorView(feature: editor) }
+                case let .calendarEventEditor(editor):
+                    CalendarEventEditorView(feature: editor)
+                case let .calendarSettings(settings):
+                    CalendarSettingsView(feature: settings)
                 }
             }
         }
@@ -66,21 +99,50 @@ struct DiaryListView: View {
     private var diaryList: some View {
         ScrollView {
             LazyVStack(spacing: ALDSpacing.sm) {
-                ForEach(feature.diaries) { diary in
-                    DiaryRowView(diary: diary)
-                        .onTapGesture { feature.editDiary(diary) }
-                        .contextMenu {
-                            Button(role: .destructive) {
-                                diaryPendingDeletion = diary
-                            } label: {
-                                Label("삭제", systemImage: ALDIcons.delete)
+                ForEach(items) { item in
+                    switch item {
+                    case let .diary(diary):
+                        DiaryRowView(diary: diary)
+                            .onTapGesture { feature.editDiary(diary) }
+                            .contextMenu {
+                                Button(role: .destructive) {
+                                    diaryPendingDeletion = diary
+                                } label: {
+                                    Label("삭제", systemImage: ALDIcons.delete)
+                                }
                             }
-                        }
+                    case let .calendarEvent(event):
+                        CalendarEventRowView(event: event)
+                    }
                 }
             }
             .padding(ALDSpacing.screenPadding)
         }
         .background(ALDColors.diaryCanvas)
+    }
+
+    private var items: [DiaryListItem] {
+        (feature.diaries.map(DiaryListItem.diary) + feature.calendarEvents.map(DiaryListItem.calendarEvent))
+            .sorted { $0.date > $1.date }
+    }
+}
+
+private enum DiaryListItem: Identifiable {
+    case diary(Diary)
+    case calendarEvent(CalendarEvent)
+
+    var id: String {
+        switch self {
+        case let .diary(diary): "diary-\(diary.id.uuidString)"
+        case let .calendarEvent(event): "event-\(event.id)"
+        }
+    }
+
+    var date: Date {
+        switch self {
+        case let .diary(diary): diary.date
+        case let .calendarEvent(event): event.startDate
+        }
     }
 }
 

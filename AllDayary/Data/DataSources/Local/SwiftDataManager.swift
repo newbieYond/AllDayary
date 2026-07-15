@@ -62,7 +62,9 @@ final class SwiftDataManager {
         // 기존 일기인 경우 업데이트
         if let existingDiary = try fetchDiary(id: diary.id) {
             existingDiary.date = diary.date
+            existingDiary.title = diary.title
             existingDiary.content = diary.content
+            existingDiary.mood = diary.mood
             existingDiary.updatedAt = Date()
 
             // 기존 사진 삭제
